@@ -5,8 +5,11 @@ import "net/http"
 
 // A constructor for a piece of middleware.
 // Some middleware use this constructor out of the box,
-// so in most cases you can just pass somepackage.New
-type Constructor func(http.Handler) http.Handler
+// so in most cases you can just pass somepackage.New.
+//
+// Constructor is an alias so a []func(http.Handler) http.Handler can be
+// passed to New/Append without converting each element.
+type Constructor = func(http.Handler) http.Handler
 
 // Chain acts as a list of http.Handler constructors.
 // Chain is effectively immutable:

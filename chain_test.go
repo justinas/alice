@@ -51,6 +51,35 @@ func TestNew(t *testing.T) {
 	}
 }
 
+func TestNewAcceptsPlainFuncSlice(t *testing.T) {
+	c1 := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte("1"))
+			h.ServeHTTP(w, r)
+		})
+	}
+	c2 := func(h http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			_, _ = w.Write([]byte("2"))
+			h.ServeHTTP(w, r)
+		})
+	}
+	// Without Constructor as an alias this would not compile:
+	// cannot use slice (type []func(http.Handler) http.Handler) as type []Constructor
+	slice := []func(http.Handler) http.Handler{c1, c2}
+	chained := New(slice...).Then(testApp)
+
+	w := httptest.NewRecorder()
+	r, err := http.NewRequest("GET", "/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	chained.ServeHTTP(w, r)
+	if w.Body.String() != "12app\n" {
+		t.Errorf("got %q", w.Body.String())
+	}
+}
+
 func TestThenWorksWithNoMiddleware(t *testing.T) {
 	if !funcsEqual(New().Then(testApp), testApp) {
 		t.Error("Then does not work with no middleware")
